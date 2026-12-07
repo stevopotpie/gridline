@@ -1,0 +1,25 @@
+# .github/workflows/weather.yml in stevopotpie/gridline
+# Pulls the weather.gov hourly forecast for every outdoor NFL game in the next 4 days and commits weather/.
+name: Pull NFL weather
+on:
+  schedule:
+    - cron: "17 */3 * * 4,5,6,0,1"   # every 3 hours Thursday to Monday (UTC)
+    - cron: "17 14 * * 2,3"          # once a day Tuesday and Wednesday
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  weather:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python actions/fetch_weather.py weather
+      - run: |
+          git config user.name "gridline-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add weather
+          git diff --cached --quiet || git commit -m "weather pull $(date -u +%Y-%m-%dT%H:%MZ)"
+          git pull --rebase -q && git push
